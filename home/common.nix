@@ -243,6 +243,8 @@ in
       eval "$(mise activate zsh)"
       zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
       zstyle ':completion:*' menu select
+      export LS_COLORS="$(vivid generate molokai)"
+      eval "$(tirith init --shell zsh)"
     '';
   };
 
