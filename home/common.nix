@@ -39,10 +39,6 @@ in
     # Search & file utilities
     ripgrep
     fd
-    fzf
-    zoxide
-    bat
-    eza
     jq
     dust
 
@@ -93,6 +89,12 @@ in
   };
 
   programs.starship.enable = true;
+
+  # Modern CLI tools with zsh integration (fish-like experience on zsh).
+  programs.fzf.enable = true; # Ctrl+R history / Ctrl+T files / Alt+C cd
+  programs.zoxide.enable = true; # `z <partial>` directory jump
+  programs.bat.enable = true;
+  programs.eza.enable = true;
 
   programs.direnv = {
     enable = true;
@@ -169,6 +171,23 @@ in
 
   programs.zsh = {
     enable = true;
+    autosuggestion.enable = true; # fish-like history suggestion
+    syntaxHighlighting.enable = true; # fish-like command coloring
+    historySubstringSearch.enable = true; # type prefix, then up/down
+    history = {
+      size = 100000;
+      save = 100000;
+      ignoreDups = true;
+      ignoreSpace = true;
+      share = true;
+    };
+    shellAliases = {
+      ls = "eza";
+      ll = "eza -l --git";
+      la = "eza -la --git";
+      lt = "eza --tree --level=2";
+      cat = "bat --paging=never";
+    };
     sessionVariables = {
       EDITOR = "nvim";
       VISUAL = "nvim";
@@ -179,6 +198,7 @@ in
       export PATH="$HOME/.local/bin:$PATH"
       eval "$(mise activate zsh)"
       zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+      zstyle ':completion:*' menu select
     '';
   };
 
