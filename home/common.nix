@@ -95,7 +95,38 @@ in
     extensions = [ pkgs.gh-poi ]; # delete merged local branches
   };
 
-  programs.starship.enable = true;
+  programs.starship = {
+    enable = true;
+    settings = {
+      add_newline = false;
+      format = "$directory$git_branch$git_status$nix_shell$cmd_duration$character";
+      directory = {
+        truncation_length = 3;
+        truncate_to_repo = true;
+      };
+      git_branch = {
+        format = "[$branch]($style) ";
+        style = "bold purple";
+      };
+      git_status = {
+        format = "([$all_status$ahead_behind]($style) )";
+        style = "bold red";
+      };
+      nix_shell = {
+        format = "[nix:$name]($style) ";
+        style = "bold blue";
+      };
+      cmd_duration = {
+        min_time = 2000;
+        format = "[took $duration]($style) ";
+        style = "bold yellow";
+      };
+      character = {
+        success_symbol = "[❯](bold green)";
+        error_symbol = "[❯](bold red)";
+      };
+    };
+  };
 
   # Modern CLI tools with zsh integration (fish-like experience on zsh).
   programs.fzf.enable = true; # Ctrl+R history / Ctrl+T files / Alt+C cd
