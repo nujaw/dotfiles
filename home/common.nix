@@ -41,6 +41,13 @@ in
     fd
     jq
     dust
+    vivid # LS_COLORS theme generator
+    fixjson # repair and format broken JSON
+    gifski # high-quality GIF encoder
+    tirith # terminal security gate (malicious skills/commands)
+    tuicr # TUI code review
+    nh # nix/home-manager helper
+    git-wt # git worktree helper
 
     # VCS
     git-lfs
@@ -102,7 +109,6 @@ in
   };
 
   # Adapted from ryoppippi/dotfiles (MIT). Custom commands needing
-  # git-now / gh-poi are left out; worktree-to-trash uses trash-put.
   programs.lazygit =
     let
       gitLogFormat = ''git log --pretty=format:"%Cgreen%h %Creset%cd %Cblue[%cn] %Creset%s%C(yellow)%d%C(reset)" --graph --date=relative --decorate'';
