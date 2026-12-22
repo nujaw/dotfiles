@@ -129,7 +129,14 @@ in
   };
 
   # Modern CLI tools with zsh integration (fish-like experience on zsh).
-  programs.fzf.enable = true; # Ctrl+R history / Ctrl+T files / Alt+C cd
+  programs.fzf = {
+    enable = true; # Ctrl+R history / Ctrl+T files / Alt+C cd
+    defaultCommand = "fd --type f --hidden --exclude .git";
+    fileWidgetCommand = "fd --type f --hidden --exclude .git";
+    fileWidgetOptions = [ "--preview 'bat --color=always --style=numbers --line-range=:100 {}'" ];
+    changeDirWidgetCommand = "fd --type d --hidden --exclude .git";
+    changeDirWidgetOptions = [ "--preview 'eza --tree --level=2 --color=always {}'" ];
+  };
   programs.zoxide.enable = true; # `z <partial>` directory jump
   programs.bat.enable = true;
   programs.eza.enable = true;
