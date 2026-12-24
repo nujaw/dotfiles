@@ -1,6 +1,6 @@
 ---
 name: ask-other-agent
-description: Codex、Claude Code、Grok、Cursor のいずれかから意見をもらう、またはタスクを渡す。ユーザーがそのいずれかに聞くよう求めたときに使う。
+description: Codex か Claude Code から意見をもらう、またはタスクを渡す。ユーザーが別のエージェントに聞くよう求めたときに使う。
 ---
 
 <!--
@@ -23,13 +23,8 @@ T3 Code 内では [references/inside-t3.md](references/inside-t3.md) を読み�
 
 ## モデル
 
-バージョンを固定しない；以下の各選択は最新に解決される。
-
-- Codex：最新の `luna`。`scripts/codex-model.nu [family]` を実行して、Codex の
-  ライブカタログからファミリーの最新のスラッグを解決する。
-- Claude Code：`fable` エイリアス。
-- Grok：その既定。
-- Cursor：`auto`、その既定。
+Codex はその既定のモデル、Claude Code は `fable` エイリアスを使う。バージョンを固定しない。
+契約や認証が無くて使えない場合は、その旨を報告する。
 
 ## ブリーフィングと答えの使い方
 

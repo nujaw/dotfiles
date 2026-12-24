@@ -5,5 +5,18 @@
   },
   "theme": "dark",
   "agentPushNotifEnabled": true,
-  "skipDangerousModePermissionPrompt": true
+  "skipDangerousModePermissionPrompt": true,
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$HOME/dotfiles/agents/hooks/auto-dev-loop.sh\"; [ ! -f \"$f\" ] || bash \"$f\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
 }

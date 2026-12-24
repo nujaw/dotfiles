@@ -9,7 +9,7 @@ description: Red-Green-Refactor の TDD。ユーザーが TDD、失敗するテ�
 
 悪いテストより、新しいテストが無いほうがまし。広いハーネスの構築、脆いモック、遅いエンドツーエンド基盤、本番専用の状態、無関係なフィクスチャの変更を必要とするテストや、修正を証明したら消されるようなテストは書かない。代わりに、最も近い実行可能な確認で検証する: 対象を絞ったスクリプト、再現コマンド、ブラウザ自動化、既存テストの焦点を絞った実行。
 
-テストを書く前に、公開インターフェースと、その振る舞いが観測できる継ぎ目（seam）を探す。`CONTEXT.md` や ADR がある場合は、その語彙を使う。テストの良し悪しとアンチパターンについては [references/testing.md](references/testing.md) を読み、テストダブルについては [references/mocking.md](references/mocking.md) を読む。Vitest については `vitest` スキルを使う。
+テストを書く前に、公開インターフェースと、その振る舞いが観測できる継ぎ目（seam）を探す。`CONTEXT.md` や ADR がある場合は、その語彙を使う。テストの良し悪しとアンチパターンについては [references/testing.md](references/testing.md) を読み、テストダブルについては [references/mocking.md](references/mocking.md) を読む。テストの枠組みは、プロジェクトが既に使っているものに合わせる。
 
 ## サイクル
 

@@ -8,27 +8,16 @@ let
     "address-pr-review"
     "ask-other-agent"
     "auto-dev"
-    "clean-storage"
     "commit"
     "create-pr"
-    "edit-skills"
     "fix-ci"
     "japanese-summary"
     "merge-main"
     "missing-tools"
     "nix-github-rate-limit"
-    "nushell"
-    "orca-computer-use"
-    "orchestration"
-    "react-server-components"
-    "report-upstream-bug"
     "review-loop"
     "t3-delegate"
     "tdd"
-    "typescript"
-    "useeffect"
-    "vitest"
-    "web-fetch"
     "worktree"
   ];
 in
@@ -133,10 +122,10 @@ in
   programs.fzf = {
     enable = true; # Ctrl+R history / Ctrl+T files / Alt+C cd
     defaultCommand = "fd --type f --hidden --exclude .git";
-    fileWidgetCommand = "fd --type f --hidden --exclude .git";
-    fileWidgetOptions = [ "--preview 'bat --color=always --style=numbers --line-range=:100 {}'" ];
-    changeDirWidgetCommand = "fd --type d --hidden --exclude .git";
-    changeDirWidgetOptions = [ "--preview 'eza --tree --level=2 --color=always {}'" ];
+    fileWidget.command = "fd --type f --hidden --exclude .git";
+    fileWidget.options = [ "--preview 'bat --color=always --style=numbers --line-range=:100 {}'" ];
+    changeDirWidget.command = "fd --type d --hidden --exclude .git";
+    changeDirWidget.options = [ "--preview 'eza --tree --level=2 --color=always {}'" ];
   };
   programs.zoxide.enable = true; # `z <partial>` directory jump
   programs.bat.enable = true;
@@ -253,7 +242,6 @@ in
   # rewrites it on model/theme changes, so the repo will show diffs.
   home.file = {
     ".claude/CLAUDE.md".source = link "claude/CLAUDE.md";
-    ".claude/keybindings.json".source = link "claude/keybindings.json";
     ".claude/settings.json".source = link "claude/settings.json";
     ".config/claude/shared".source = link "agents/shared";
     ".config/nvim".source = link "nvim";
