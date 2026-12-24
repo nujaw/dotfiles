@@ -7,6 +7,7 @@ let
   skillNames = [
     "address-pr-review"
     "ask-other-agent"
+    "auto-dev"
     "clean-storage"
     "commit"
     "create-pr"
@@ -256,6 +257,8 @@ in
     ".claude/settings.json".source = link "claude/settings.json";
     ".config/claude/shared".source = link "agents/shared";
     ".config/nvim".source = link "nvim";
+    # Sets up a repository for /auto-dev (pre-push check, AGENTS.md, verify.sh).
+    ".local/bin/agent-init-repo".source = link "agents/bin/agent-init-repo";
     ".config/mise/config.toml".source = link "mise/config.toml";
   }
   // builtins.listToAttrs (

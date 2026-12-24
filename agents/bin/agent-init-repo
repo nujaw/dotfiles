@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# リポジトリを準備する。リポジトリごと(cloneごと)に1回。既存のファイルは上書きしない。
+# 使い方: agent-init-repo [リポジトリの場所]
+set -euo pipefail
+src=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P) # ~/dotfiles/agents
+cd "${1:-.}"; cd "$(git rev-parse --show-toplevel)"
+
+hook="$(git rev-parse --git-path hooks)/pre-push"
+if [ "$(readlink "$hook" 2>/dev/null || true)" = "$src/git-hooks/pre-push" ]; then :
+elif [ -e "$hook" ] || [ -L "$hook" ]; then
+  echo "中止: 別の pre-push フックがあります: $hook"; exit 1
+else mkdir -p "$(dirname "$hook")"; ln -s "$src/git-hooks/pre-push" "$hook"; echo "設置: $hook"; fi
+
+if [ ! -e AGENTS.md ]; then
+  if [ -s CLAUDE.md ]; then
+    echo "確認: 既存の CLAUDE.md はそのままです。他社のツールも使うなら、中身を AGENTS.md に移してください"
+  else
+    cat > AGENTS.md <<T
+# $(basename "$PWD")
+
+- 検証: \`bash scripts/verify.sh\`(完了報告の前に必ず通す)
+- (言語の版、守ってほしい書き方、フォルダの役割などを書く)
+
+## 過去の失敗(ミスのたびに追記)
+T
+    echo "作成: AGENTS.md"
+  fi
+fi
+if [ -e AGENTS.md ] && [ ! -s CLAUDE.md ]; then echo '@AGENTS.md' > CLAUDE.md; echo "作成: CLAUDE.md"; fi
+
+if [ ! -e scripts/verify.sh ]; then
+  mkdir -p scripts
+  if [ -f CMakeLists.txt ]; then
+    cat > scripts/verify.sh <<'T'
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cmake -B build
+cmake --build build -j
+# テストが1つもなくても合格になる。用意できたら --no-tests=error を足す
+ctest --test-dir build --output-on-failure
+T
+    git check-ignore -q build/x || echo "確認: .gitignore に build/ を足してください"
+  else
+    cat > scripts/verify.sh <<'T'
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+echo "scripts/verify.sh に、このリポジトリの検証コマンドを書いてください"
+exit 1
+T
+    echo "確認: scripts/verify.sh に検証コマンドを書くまで、pushは止まります"
+  fi
+  chmod +x scripts/verify.sh; echo "作成: scripts/verify.sh"
+fi
+echo "完了: $PWD"

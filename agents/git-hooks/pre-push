@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# どのツールがpushしても走る検査。main / master を守り、scripts/verify.sh を通す。
+head=$(git rev-parse HEAD 2>/dev/null)
+root=$(git rev-parse --show-toplevel) || exit 1
+need=0
+no() { echo "[pre-push] $*" >&2; exit 1; }
+
+while read -r _ sha ref _; do
+  case "$ref" in
+    refs/heads/main|refs/heads/master)
+      # 端末の前に人がいるときだけ確認する。エージェントには端末がないので止まる
+      if { exec 3<>/dev/tty; } 2>/dev/null; then
+        printf '%s へ直接pushします。よいですか? [y/N] ' "${ref##*/}" >&3
+        read -r a <&3; exec 3>&-
+        [ "$a" = y ] || no "中止しました"
+      else
+        no "${ref##*/} への直接pushはできません。作業ブランチをpushしてPRを作ってください。"
+      fi ;;
+  esac
+  case "$sha" in *[!0]*) ;; *) continue ;; esac      # ブランチの削除
+  case "$ref" in refs/heads/*) ;; *) continue ;; esac # タグなど
+  [ "$sha" = "$head" ] || no "いま開いているコミット以外は検証できません。対象のブランチに切り替えてからpushしてください。"
+  need=1
+done
+[ "$need" = 1 ] || exit 0
+
+cd "$root" || exit 1
+git diff --quiet HEAD -- || no "コミットしていない変更があります。pushする内容と検証する内容がずれるので、先にコミットしてください。"
+u=$(git ls-files -o --exclude-standard | head -5)
+[ -z "$u" ] || printf '[pre-push] 注意: 未追加のファイルがあります\n%s\n' "$u" >&2
+[ -f scripts/verify.sh ] || no "scripts/verify.sh がありません。"
+
+unset $(git rev-parse --local-env-vars)
+log=$(mktemp)
+echo "[pre-push] 検証中: scripts/verify.sh" >&2
+if bash scripts/verify.sh >"$log" 2>&1 </dev/null; then
+  rm -f "$log"; echo "[pre-push] 合格" >&2; exit 0
+fi
+tail -n 60 "$log" >&2
+no "検証に失敗したのでpushを止めました。全ログ: $log"

@@ -40,6 +40,18 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 - apt 管理: C++ プロジェクトのビルド系（Qt / CMake / Ninja / コンパイラ）
 - 管理外: Windows 側、認証情報・SSH 鍵
 
+## /auto-dev（ざっくり頼んで PR まで）
+
+1. リポジトリごとに 1 回（clone ごと）、準備する。`AGENTS.md`・`CLAUDE.md`・`scripts/verify.sh` は無いときだけ作る
+   ```
+   agent-init-repo ~/path/to/repo
+   ```
+2. T3 Code で Claude opus、権限 Auto のスレッドを立て、`/auto-dev ○○を直して。△△になれば完了` と頼む
+
+- 担当モデルは `claude/skills/auto-dev/roles.md` で替える
+- `agents/git-hooks/pre-push` が push 前に `scripts/verify.sh` を実行し、失敗なら止める。main への直接 push は端末の前の人だけができる
+- フックは `--no-verify` で飛ばせるので、main は GitHub のブランチ保護でも守る
+
 ## 更新
 
 ```
