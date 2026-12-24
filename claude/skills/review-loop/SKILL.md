@@ -1,6 +1,6 @@
 ---
 name: review-loop
-description: 変更を別のベンダーのモデルでレビューし、承認されるまでループする。ユーザーがレビューやコードレビューを求めたとき、'sol loop' と言ったとき、または pull request を開く前に使う。
+description: 変更を別のモデルにレビューさせ、承認されるまでループする。ユーザーがレビューやコードレビューを求めたときに使う。
 ---
 
 # レビューループ
@@ -8,25 +8,20 @@ description: 変更を別のベンダーのモデルでレビューし、承認�
 [t3dotgg/tstack](https://github.com/t3dotgg/tstack) の `sol-loop` から改作
 （MIT、`LICENSE` 参照）。
 
-変更を書いたモデルとハーネスによるレビューではほとんど何も捕まらないので、
-別のベンダーのモデルに送り、承認されるまでループする。レビュアーに応える
+変更を書いた会話によるレビューではほとんど何も捕まらないので、会話を共有しない
+レビュアーに送り、承認されるまでループする。別のベンダーが使えるならそちらが良い。レビュアーに応える
 最小限の変更だけを行う。スコープの膨張に注意し、指摘が間違っているときは
 押し返す。
 
 ## レビュアー
 
-ryoppippi の選択、良い順。この一覧を、どのモデルが最新かという思い込みより
-優先して従い、判断が変わったらこの一覧を編集する。各項目は最新版に解決
-されるので、バージョンを固定しない。
+1. ユーザーが名指ししたモデル
+2. 使える別ベンダー（Claude からは Codex、Codex からは Claude `opus`）
+3. 別ベンダーの契約や認証が無ければ、Claude `opus` の新しいサブエージェント。
+   同じベンダーでレビューしたことを報告に書く
 
-- Claude から：Codex `sol`、次に `astra`
-- Codex から：Claude `opus`；本当に難しいレビューのときだけ `fable`
-
-ユーザーがモデルを名指しした場合は（"sol loop" は Codex `sol` を意味する）、
-それを使う。T3 Code 内では、各ラウンドを
-[references/inside-t3.md](references/inside-t3.md) の通りに始め；そうでなければ
-[references/outside-t3.md](references/outside-t3.md) の通りにする。どの経路でも
-モデルに届かない場合は、ブロッカーを報告する；代わりのモデルで済ませない。
+別ベンダーに送るときは、T3 Code 内では [references/inside-t3.md](references/inside-t3.md)、
+そうでなければ [references/outside-t3.md](references/outside-t3.md) に従う。
 
 ## 予算
 

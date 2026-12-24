@@ -1,6 +1,6 @@
 ---
 name: japanese-summary
-description: セッションを日本語で要約する。ユーザーが 'in japanese' または '日本語で' と言ったらこれをトリガーする（Trigger this if the user says 'in japanese' or '日本語で'.）
+description: このセッションの内容を日本語で要約する。ユーザーがセッションの要約や引き継ぎメモを求めたときに使う。
 ---
 
 <!--

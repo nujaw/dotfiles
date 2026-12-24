@@ -4,10 +4,10 @@
 
 良いテストは、公開インターフェースを通して振る舞いを記述する。代表的な入力、独立した期待結果、そして内部のリファクタ後も有効であり続ける表明（assertion）を使う。
 
-```typescript
-it('sums item prices', () => {
-	expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
-});
+```cpp
+TEST(TotalTest, SumsItemPrices) {
+  EXPECT_EQ(15, calculateTotal({Item(10), Item(5)}));
+}
 ```
 
 1 テストにつき 1 つの論理的な振る舞いを優先する。テストの名前は、対象の関数や実装ではなく、呼び出し側が観測できることにつける。
@@ -33,21 +33,21 @@ diff が既に説明している小さい修正を通して報告された入力
 
 期待値を、本番コードと同じアルゴリズムで計算しない。
 
-```typescript
-it('sums item prices', () => {
-	const items = [{ price: 10 }, { price: 5 }];
-	const expected = items.reduce((sum, item) => sum + item.price, 0);
-
-	expect(calculateTotal(items)).toBe(expected);
-});
+```cpp
+TEST(TotalTest, SumsItemPrices) {
+  const std::vector<Item> items = {Item(10), Item(5)};
+  int expected = 0;
+  for (const Item& item : items) expected += item.price();
+  EXPECT_EQ(expected, calculateTotal(items));
+}
 ```
 
 代わりに、独立した既知の結果を使う:
 
-```typescript
-it('sums item prices', () => {
-	expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
-});
+```cpp
+TEST(TotalTest, SumsItemPrices) {
+  EXPECT_EQ(15, calculateTotal({Item(10), Item(5)}));
+}
 ```
 
 ### 水平スライス

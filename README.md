@@ -64,4 +64,4 @@ home-manager switch --impure --flake .#wsl
 
 ## ライセンス・出典
 
-claude/skills/ の大半と agents/shared/ のフラグメントは [ryoppippi/dotfiles](https://github.com/ryoppippi/dotfiles)（MIT License, Copyright (c) 2022 Ryotaro "Justin" Kimura）由来です。
+claude/skills/ の大半と agents/shared/ のフラグメントは [ryoppippi/dotfiles](https://github.com/ryoppippi/dotfiles)（MIT License, Copyright (c) 2022 Ryotaro "Justin" Kimura）由来です。この環境に合わせて改変しています。ライセンス全文は agents/LICENSE-ryoppippi にあります。
