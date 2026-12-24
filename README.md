@@ -40,14 +40,23 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 - apt 管理: C++ プロジェクトのビルド系（Qt / CMake / Ninja / コンパイラ）
 - 管理外: Windows 側、認証情報・SSH 鍵
 
-## /auto-dev（ざっくり頼んで PR まで）
+## /auto-dev（大きく頼んで PR まで）
+
+ゴールを渡すと、合格条件をすべて満たすまで、分担・実装・検証・コミットを自分で繰り返す。
 
 1. リポジトリごとに 1 回（clone ごと）、準備する。`AGENTS.md`・`CLAUDE.md`・`scripts/verify.sh` は無いときだけ作る
    ```
    agent-init-repo ~/path/to/repo
    ```
-2. T3 Code で Claude opus、権限 Auto のスレッドを立て、`/auto-dev ○○を直して。△△になれば完了` と頼む
+2. T3 Code で Claude opus、権限 Auto のスレッドを立て、ゴールと確かめ方を渡す。手順は書かない
+   ```
+   /auto-dev 穴のある形状に対応して。代表形状すべてで反転要素 0、既存テストも通れば完了
+   ```
+3. 中断したら `/auto-dev 続き` で再開する。別のスレッドからでもよい
 
+- 計画と進み具合は、対象リポジトリの `.auto-dev/*.md` にある（コミットされない）。途中で書き換えれば方針を変えられる
+- `状態: 進行中` の間は、`claude/settings.json` の Stop フック（`agents/hooks/auto-dev-loop.sh`）が終了を差し戻す。止めたいときは `要判断` に書き換える
+- 進みが無い差し戻しが続くか、100 回（`AUTO_DEV_MAX_LOOPS`）に達すると自動で止まる
 - 担当モデルは `claude/skills/auto-dev/roles.md` で替える
 - `agents/git-hooks/pre-push` が push 前に `scripts/verify.sh` を実行し、失敗なら止める。main への直接 push は端末の前の人だけができる
 - フックは `--no-verify` で飛ばせるので、main は GitHub のブランチ保護でも守る
