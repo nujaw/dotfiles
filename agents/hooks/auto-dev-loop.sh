@@ -1,7 +1,19 @@
 #!/usr/bin/env bash
 # Claude Code の Stop フック。/auto-dev の計画が「進行中」の間、終了を差し戻して続けさせる。
 # 計画ファイル .auto-dev/*.md の「セッション」が自分のものだけを見る。それ以外の会話には何もしない。
-command -v jq >/dev/null || exit 0
+
+# アプリから起動した Claude Code は zsh の PATH を引き継がないことがあるので、Nix の場所も探す
+PATH="$PATH:$HOME/.nix-profile/bin:$HOME/.local/state/nix/profile/bin:/etc/profiles/per-user/${USER:-$(id -un)}/bin:/nix/var/nix/profiles/default/bin"
+missing=
+for c in jq git; do command -v "$c" >/dev/null || missing="$missing $c"; done
+if [ -n "$missing" ]; then
+  # 自律ループの途中かもしれないときだけ知らせる。ほかの会話では何も出さない
+  if grep -qsE '^状態:[[:space:]]*進行中' "${CLAUDE_PROJECT_DIR:-$PWD}"/.auto-dev/*.md "$PWD"/.auto-dev/*.md; then
+    printf '{"systemMessage":"auto-dev: 自律ループが無効です。フックから見つからないコマンド:%s"}\n' "$missing"
+  fi
+  exit 0
+fi
+
 in=$(cat)
 sid=$(jq -r '.session_id // empty' <<<"$in"); [ -n "$sid" ] || exit 0
 [ "$(jq -r '.permission_mode // empty' <<<"$in")" = plan ] && exit 0
