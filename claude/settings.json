@@ -1,11 +1,5 @@
 {
   "model": "sonnet",
-  "enabledPlugins": {
-    "ralph-loop@claude-plugins-official": true
-  },
-  "theme": "dark",
-  "agentPushNotifEnabled": true,
-  "skipDangerousModePermissionPrompt": true,
   "hooks": {
     "Stop": [
       {
@@ -19,5 +13,12 @@
       }
     ]
   },
+  "enabledPlugins": {
+    "ralph-loop@claude-plugins-official": true,
+    "github@synced": false
+  },
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "dark",
+  "agentPushNotifEnabled": true,
   "cleanupPeriodDays": 180
 }
