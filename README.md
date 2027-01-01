@@ -11,7 +11,7 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
    ```
    curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
    ```
-2. このリポジトリを `~/dotfiles` に clone する
+2. このリポジトリを `~/dotfiles` に clone する(自分用に使うなら、先に GitHub で fork してそれを clone する)。本人以外は、適用の前に [personal/ を自分のものに書き換える](#別の人が使うとき)
 3. hosts/ にその PC 用のファイルを追加し、flake.nix の homeConfigurations に登録する
 4. 適用する（ユーザー名を環境変数から取るため --impure が必要）
    ```
@@ -31,9 +31,28 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
    ```
 7. C++ プロジェクトをビルドする PC では、ビルド系を apt で入れる（Qt 6 / CMake / Ninja / C++ コンパイラ）
 
+## 別の人が使うとき
+
+個人の設定は `personal/` にだけある。適用(手順4)の前に、ひな形と入れ替える。
+
+1. 今の `personal/` を消してひな形をコピーする
+   ```
+   cd ~/dotfiles
+   rm -r personal
+   cp -r personal.example personal
+   ```
+2. 次の3つを自分のものに書き換える
+   - `personal/git-user.nix`: git の名前とメール
+   - `personal/rules.md`: エージェントに伝える名前と、自分の規則。使わない節は消す
+   - `personal/private-words`: `personal/` の外に書きたくない名前(1行に1語)。`scripts/verify.sh` が検査する
+3. `git add personal` する(flake は git が追跡するファイルだけを読む)。手順4と7まで終えたら、`bash scripts/verify.sh` で確かめる
+
+`claude/settings.json` はモデル、テーマ、危険なモードの確認を省く設定(`skipDangerousModePermissionPrompt`)を含む。自分の好みに合わせて見直す。
+
 ## 管理範囲
 
 - Nix 管理: 安定した CLI ツール群と、git / delta / starship / zsh / direnv / lazygit / gh の設定（home/common.nix）
+- 個人設定: `personal/`(git の名前とメール、個人の規則)。規則は `agents/shared/personal` のリンク経由で読まれる
 - 直接リンク管理: Claude Code のエージェント設定（claude/、agents/shared/）、LazyVim 設定（nvim/）、mise 設定（mise/config.toml）。編集は再適用なしで即反映。settings.json と lazy-lock.json はツール側が書き換えるので、たまに差分が出る
 - T3 Code 設定: 宣言した2項目（idleCompaction / removeAgentCreditsOnMerge）だけ、適用時に `~/.t3/userdata/settings.json` へマージする。画面側（Windows アプリ）の設定は管理外
 - mise 管理: claude / agy / omp（更新が速い AI ツール。バージョンは latest で固定していない）
@@ -85,6 +104,7 @@ home-manager switch --impure --flake .#wsl
 bash scripts/verify.sh
 ```
 
+nix、jq、cmake、g++ が要る(「新しい PC での再現手順」の 4 と 7 で入る)。
 シェルの構文検査と shellcheck、フックのテスト、Nix 設定の評価を行う。PR と main への push では、GitHub Actions が同じものを走らせる。
 
 ## ライセンス・出典

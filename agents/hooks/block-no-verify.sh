@@ -19,4 +19,4 @@ hit=$(perl -0777 -ne '
   }' <<<"$cmd")
 [ -n "$hit" ] || exit 0
 jq -n '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",
-  permissionDecisionReason:"検証フックは飛ばせません(--no-verify など)。落ちた原因を直してください。検証自体がおかしいと思うときは、変更せずに nujaw へ報告してください。"}}'
+  permissionDecisionReason:"検証フックは飛ばせません(--no-verify など)。落ちた原因を直してください。検証自体がおかしいと思うときは、変更せずにユーザーへ報告してください。"}}'

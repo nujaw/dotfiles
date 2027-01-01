@@ -1,6 +1,6 @@
 # 失敗 eval 集
 
-スキルや設定（`claude/settings.json`、`agents/shared/`、`claude/skills/`）を
+スキルや設定（`claude/settings.json`、`agents/shared/`、`claude/skills/`、`personal/`）を
 変えたときに、過去に実際に起きた失敗が再発しないか確認するためのチェック集。
 
 使い方: 設定・スキルを変えたら、コミット前に関係する項目を再現確認し、結果をコミット本文（PR を作るなら PR にも）に書く。

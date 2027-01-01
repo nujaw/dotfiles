@@ -26,6 +26,15 @@ step "shellcheck"
 step "JSON"
 jq empty claude/settings.json
 
+step "個人の名前が personal/ の外に無いこと"
+[ -s personal/private-words ] || { echo "personal/private-words がありません"; exit 1; }
+# ライセンス・出典の表記と、README の clone 先は残してよい
+st=0
+hit=$(git grep --untracked -n -i -w -F -f personal/private-words -- . ':!personal' ':!personal.example' ':!*LICENSE*') || st=$?
+[ "$st" -le 1 ] || exit "$st" # 1 は一致なし。それ以外の失敗は合格にしない
+hit=$(grep -vE '^README\.md:.*github\.com/[^/ ]+/dotfiles' <<<"$hit" || true)
+[ -z "$hit" ] || { echo "$hit"; exit 1; }
+
 step "テスト"
 n=0
 for t in agents/tests/*.test.sh; do
@@ -40,6 +49,20 @@ hosts=$("${nix[@]}" eval "$lock" --impure --json .#homeConfigurations --apply bu
 [ -n "$hosts" ]
 for h in $hosts; do
   "${nix[@]}" eval "$lock" --impure --raw ".#homeConfigurations.$h.activationPackage.drvPath" >/dev/null
+  echo "$h: 評価できました"
+done
+
+step "ひな形の personal/ でも評価できること"
+copy=$(mktemp -d)
+trap 'rm -rf "$copy"' EXIT
+git ls-files -z | xargs -0 cp -P --parents -t "$copy"
+rm -r "$copy/personal"
+cp -r personal.example "$copy/personal"
+want=$("${nix[@]}" eval --raw --file personal.example/git-user.nix name)
+for h in $hosts; do
+  got=$("${nix[@]}" eval "$lock" --impure --raw "path:$copy#homeConfigurations.$h.config.programs.git.settings.user.name")
+  [ "$got" = "$want" ] || { echo "$h: ひな形が使われていません($got)"; exit 1; }
+  "${nix[@]}" eval "$lock" --impure --raw "path:$copy#homeConfigurations.$h.activationPackage.drvPath" >/dev/null
   echo "$h: 評価できました"
 done
 

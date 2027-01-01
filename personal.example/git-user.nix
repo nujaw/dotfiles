@@ -1,0 +1,4 @@
+{
+  name = "your-name";
+  email = "you@example.com";
+}

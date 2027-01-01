@@ -2,7 +2,6 @@
 
 ## 私について
 
-- 私の名前は nujaw
 - 会話は日本語。コード関連の出力（コミット、コメント、ドキュメント、PR）も日本語を基本とし、リポジトリに規則があればそちらに従う。コード中の識別子は英語
 
 ## 働き方
@@ -25,6 +24,6 @@
 
 @~/.config/claude/shared/delegate-work.md
 
-@~/.config/claude/shared/nujaw.md
+@~/.config/claude/shared/personal/rules.md
 
 @~/.config/claude/shared/nix.md
