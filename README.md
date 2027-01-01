@@ -29,7 +29,7 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
    gh auth login
    claude   # 初回起動でログイン
    ```
-7. C++ プロジェクトをビルドする PC では、ビルド系を apt で入れる（Qt 6 / CMake / Ninja / C++ コンパイラ）
+7. C++ プロジェクトをビルドする PC では、ビルド系を apt で入れる（Qt 6 / CMake / Ninja / C++ コンパイラ。`.clang-tidy` を使うリポジトリがあれば clang-tidy も）
 
 ## 別の人が使うとき
 
@@ -56,7 +56,7 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 - 直接リンク管理: Claude Code のエージェント設定（claude/、agents/shared/）、LazyVim 設定（nvim/）、mise 設定（mise/config.toml）。編集は再適用なしで即反映。settings.json と lazy-lock.json はツール側が書き換えるので、たまに差分が出る
 - T3 Code 設定: 宣言した2項目（idleCompaction / removeAgentCreditsOnMerge）だけ、適用時に `~/.t3/userdata/settings.json` へマージする。画面側（Windows アプリ）の設定は管理外
 - mise 管理: claude / agy / omp（更新が速い AI ツール。バージョンは latest で固定していない）
-- apt 管理: C++ プロジェクトのビルド系（Qt / CMake / Ninja / コンパイラ）
+- apt 管理: C++ プロジェクトのビルド系（Qt / CMake / Ninja / コンパイラ / clang-tidy）
 - 管理外: Windows 側、認証情報・SSH 鍵
 
 ## /auto-dev（大きく頼んで PR まで）
@@ -66,6 +66,8 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 1. リポジトリごとに 1 回（clone ごと）、準備する。`AGENTS.md`・`CLAUDE.md`・`scripts/verify.sh` は無いときだけ作る。
    `verify.sh` は C++（CMake）・Rust・Python・TypeScript/JavaScript に対応し、複数あれば全部を検証する。
    テストが 1 つも無ければ不合格になる（TypeScript/JavaScript は、使うテストツールによる）。
+   C++ は、ASan / UBSan 付きのビルドとテストも `build-san/` で行い、`.clang-tidy` があるリポジトリでは clang-tidy も実行する（警告も不合格）。
+   `.gitignore` には `build/` と `build-san/` を入れる。すでにある `verify.sh` は書き換えないので、この内容にしたいときは消してから実行する
    ワークフローが無ければ、PR ごとに `verify.sh` を動かす `.github/workflows/verify.yml` も作る
    ```
    agent-init-repo ~/path/to/repo
