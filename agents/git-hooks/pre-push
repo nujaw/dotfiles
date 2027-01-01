@@ -30,6 +30,7 @@ u=$(git ls-files -o --exclude-standard | head -5)
 [ -z "$u" ] || printf '[pre-push] 注意: 未追加のファイルがあります\n%s\n' "$u" >&2
 [ -f scripts/verify.sh ] || no "scripts/verify.sh がありません。"
 
+# shellcheck disable=SC2046 # 変数名の並びを分けて渡す
 unset $(git rev-parse --local-env-vars)
 log=$(mktemp)
 echo "[pre-push] 検証中: scripts/verify.sh" >&2
