@@ -44,20 +44,22 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 
 ゴールを渡すと、合格条件をすべて満たすまで、分担・実装・検証・コミットを自分で繰り返す。
 
-1. リポジトリごとに 1 回（clone ごと）、準備する。`AGENTS.md`・`CLAUDE.md`・`scripts/verify.sh` は無いときだけ作る
+1. リポジトリごとに 1 回（clone ごと）、準備する。`AGENTS.md`・`CLAUDE.md`・`scripts/verify.sh` は無いときだけ作る。
+   `verify.sh` は C++（CMake）・Rust・Python・TypeScript/JavaScript に対応し、複数あれば全部を検証する
    ```
    agent-init-repo ~/path/to/repo
    ```
-2. T3 Code で Claude opus、権限 Auto のスレッドを立て、ゴールと確かめ方を渡す。手順は書かない
+2. T3 Code で Claude sonnet（設計が難しい依頼は opus）、権限 Auto のスレッドを立て、ゴールと確かめ方を渡す。手順は書かない
    ```
    /auto-dev 穴のある形状に対応して。代表形状すべてで反転要素 0、既存テストも通れば完了
    ```
-   `/auto-dev 〇〇のソフトを作ってみたい` のようなあいまいな依頼でもよい。最初に 1 回だけ質問があり、最小版の案に OK を出すと走り始める
+   `/auto-dev 〇〇のソフトを作ってみたい` のようなあいまいな依頼でもよい。最初に 1 回だけ質問があり、最小版の案に OK を出すと走り始める。
+   計算方法・データ形式・公開 API を変える依頼で、変更内容か合格条件が書かれていないときも、先に確認がある
 3. 中断したら `/auto-dev 続き` で再開する。別のスレッドからでもよい
 
 - 計画と進み具合は、対象リポジトリの `.auto-dev/*.md` にある（コミットされない）。途中で書き換えれば方針を変えられる
 - `状態: 進行中` の間は、`claude/settings.json` の Stop フック（`agents/hooks/auto-dev-loop.sh`）が終了を差し戻す。止めたいときは `要判断` に書き換える
-- 進みが無い差し戻しが続くか、100 回（`AUTO_DEV_MAX_LOOPS`）に達すると自動で止まる
+- 進みが無い差し戻しが続くか、30 回（`AUTO_DEV_MAX_LOOPS`）に達すると自動で止まる
 - 担当モデルは `claude/skills/auto-dev/roles.md` で替える
 - `agents/git-hooks/pre-push` が push 前に `scripts/verify.sh` を実行し、失敗なら止める。main への直接 push は端末の前の人だけができる
 - フックは `--no-verify` で飛ばせる。GitHub のブランチ保護を使えるリポジトリでは併用すると堅い（この dotfiles 自体は保護なしで、main へ直接 push する運用）

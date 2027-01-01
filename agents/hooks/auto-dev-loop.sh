@@ -41,7 +41,7 @@ read -r last same total < <(cat "$f" 2>/dev/null; echo)
 [ "$now" = "$last" ] && same=$((${same:-0} + 1)) || same=0
 total=$((${total:-0} + 1))
 [ "$same" -ge 3 ] && say "auto-dev: 進みが無いため止めました。計画: $plan 再開は「/auto-dev 続き」"
-[ "$total" -gt "${AUTO_DEV_MAX_LOOPS:-100}" ] && say "auto-dev: 差し戻しの上限に達したため止めました。計画: $plan 再開は「/auto-dev 続き」"
+[ "$total" -gt "${AUTO_DEV_MAX_LOOPS:-30}" ] && say "auto-dev: 差し戻しの上限に達したため止めました。計画: $plan 再開は「/auto-dev 続き」"
 echo "$now $same $total" >"$f"
 
 if [ "$state" = 完了 ]; then

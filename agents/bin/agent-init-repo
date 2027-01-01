@@ -30,27 +30,71 @@ if [ -e AGENTS.md ] && [ ! -s CLAUDE.md ]; then echo '@AGENTS.md' > CLAUDE.md; e
 
 if [ ! -e scripts/verify.sh ]; then
   mkdir -p scripts
-  if [ -f CMakeLists.txt ]; then
-    cat > scripts/verify.sh <<'T'
+  v=scripts/verify.sh found=
+  cat > "$v" <<'T'
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+T
+  # 直下にあるものを全部検証する(例: C++ と Python の併用)
+  if [ -f CMakeLists.txt ]; then
+    found=1
+    cat >> "$v" <<'T'
+
+# C++
 cmake -B build
 cmake --build build -j
 # テストが1つもなくても合格になる。用意できたら --no-tests=error を足す
 ctest --test-dir build --output-on-failure
 T
     git check-ignore -q build/x || echo "確認: .gitignore に build/ を足してください"
-  else
-    cat > scripts/verify.sh <<'T'
-#!/usr/bin/env bash
-set -euo pipefail
-cd "$(dirname "$0")/.."
+  fi
+  if [ -f Cargo.toml ]; then
+    found=1
+    cat >> "$v" <<'T'
+
+# Rust(テストが1つもなくても合格になる)
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+T
+    git check-ignore -q target/x || echo "確認: .gitignore に target/ を足してください"
+  fi
+  if [ -f pyproject.toml ]; then
+    found=1
+    cat >> "$v" <<'T'
+
+# Python(テストが1つもなければ不合格になる)
+uv run --with ruff ruff check .
+uv run --with pytest python -m pytest
+T
+    git check-ignore -q .venv/x || echo "確認: .gitignore に .venv/ を足してください"
+  fi
+  if [ -f package.json ]; then
+    found=1
+    if [ -f pnpm-lock.yaml ]; then pm=pnpm install="pnpm install --frozen-lockfile"
+    elif [ -f bun.lock ] || [ -f bun.lockb ]; then pm=bun install="bun install --frozen-lockfile"
+    else pm=npm install="npm ci"; fi
+    printf '\n# TypeScript / JavaScript\nexport CI=1 # テストの監視モードを避ける\n%s\n' "$install" >> "$v"
+    n=0
+    for t in typecheck lint test build; do
+      if jq -e --arg t "$t" '.scripts[$t] // empty' package.json >/dev/null; then
+        echo "$pm run $t" >> "$v"; n=$((n + 1))
+      fi
+    done
+    if [ "$n" = 0 ]; then
+      printf '%s\n' 'echo "package.json に typecheck / lint / test / build がありません。検証コマンドを書いてください"' 'exit 1' >> "$v"
+    fi
+    jq -e '.scripts.test // empty' package.json >/dev/null || echo "確認: package.json に test がありません。用意したら scripts/verify.sh に足してください"
+    git check-ignore -q node_modules/x || echo "確認: .gitignore に node_modules/ を足してください"
+  fi
+  if [ -z "$found" ]; then
+    cat >> "$v" <<'T'
 echo "scripts/verify.sh に、このリポジトリの検証コマンドを書いてください"
 exit 1
 T
     echo "確認: scripts/verify.sh に検証コマンドを書くまで、pushは止まります"
   fi
-  chmod +x scripts/verify.sh; echo "作成: scripts/verify.sh"
+  chmod +x "$v"; echo "作成: $v"
 fi
 echo "完了: $PWD"
