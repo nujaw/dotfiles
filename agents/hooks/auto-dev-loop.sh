@@ -30,14 +30,27 @@ state=$(sed -n 's/^状態:[[:space:]]*//p' "$plan" | head -1 | tr -d '[:space:]'
 open=$(grep -E '^[[:space:]]*- \[ \]' "$plan")
 dir="${XDG_STATE_HOME:-$HOME/.local/state}/auto-dev"; mkdir -p "$dir"
 f="$dir/$(tr -cd 'A-Za-z0-9_-' <<<"$sid")"
-[ "$state" = 要判断 ] && { rm -f "$f"; exit 0; }
-[ "$state" = 完了 ] && [ -z "$open" ] && { rm -f "$f"; exit 0; }
+read -r last same total < <(cat "$f" 2>/dev/null; echo)
 
-say() { rm -f "$f"; jq -n --arg m "$1" '{systemMessage:$m}'; exit 0; }
+# 結果を1行残す。依頼名が公開リポジトリに載らないよう、dotfiles の外に置く
+record() {
+  local out="$dir/log.tsv" fix held key
+  fix=$(sed -n 's/^不合格:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$plan" | head -1)
+  held=$(awk '/^## /{h=($0 ~ /^## 保留/)} h && /^- /{n++} END{print n+0}' "$plan")
+  key=$(printf '%s\t%s\t%s\t%s\t%s' "$(basename "$root")" "$(basename "$plan" .md)" "$1" "${fix:-?}" "$held")
+  [ -s "$out" ] || printf '日時\tリポジトリ\t依頼\t結果\t不合格の回数\t保留の数\t差し戻し\t承認(手で記入)\n' >"$out"
+  # 終わったあとの会話で、同じ結果を重ねて書かない
+  awk -F'\t' -v r="$(basename "$root")" -v p="$(basename "$plan" .md)" '$2==r && $3==p{l=$0} END{print l}' "$out" |
+    cut -f2-6 | grep -qxF -- "$key" && return
+  printf '%s\t%s\t%s\t\n' "$(date '+%F %H:%M')" "$key" "${total:-0}" >>"$out"
+}
+[ "$state" = 要判断 ] && { record 要判断; rm -f "$f"; exit 0; }
+[ "$state" = 完了 ] && [ -z "$open" ] && { record 完了; rm -f "$f"; exit 0; }
+
+say() { record 停止; rm -f "$f"; jq -n --arg m "$1" '{systemMessage:$m}'; exit 0; }
 # 計画もコードも変わらないまま差し戻しが続くなら、空回りとみなして止める
 now=$({ cat "$plan"; git for-each-ref; git worktree list --porcelain | sed -n 's/^worktree //p' |
   while IFS= read -r w; do git -C "$w" status --porcelain; git -C "$w" diff HEAD; done; } 2>/dev/null | sha1sum | cut -d' ' -f1)
-read -r last same total < <(cat "$f" 2>/dev/null; echo)
 [ "$now" = "$last" ] && same=$((${same:-0} + 1)) || same=0
 total=$((${total:-0} + 1))
 [ "$same" -ge 3 ] && say "auto-dev: 進みが無いため止めました。計画: $plan 再開は「/auto-dev 続き」"

@@ -45,7 +45,9 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 ゴールを渡すと、合格条件をすべて満たすまで、分担・実装・検証・コミットを自分で繰り返す。
 
 1. リポジトリごとに 1 回（clone ごと）、準備する。`AGENTS.md`・`CLAUDE.md`・`scripts/verify.sh` は無いときだけ作る。
-   `verify.sh` は C++（CMake）・Rust・Python・TypeScript/JavaScript に対応し、複数あれば全部を検証する
+   `verify.sh` は C++（CMake）・Rust・Python・TypeScript/JavaScript に対応し、複数あれば全部を検証する。
+   テストが 1 つも無ければ不合格になる（TypeScript/JavaScript は、使うテストツールによる）。
+   ワークフローが無ければ、PR ごとに `verify.sh` を動かす `.github/workflows/verify.yml` も作る
    ```
    agent-init-repo ~/path/to/repo
    ```
@@ -62,7 +64,10 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 - 進みが無い差し戻しが続くか、30 回（`AUTO_DEV_MAX_LOOPS`）に達すると自動で止まる
 - 担当モデルは `claude/skills/auto-dev/roles.md` で替える
 - `agents/git-hooks/pre-push` が push 前に `scripts/verify.sh` を実行し、失敗なら止める。main への直接 push は端末の前の人だけができる
-- フックは `--no-verify` で飛ばせる。GitHub のブランチ保護を使えるリポジトリでは併用すると堅い（この dotfiles 自体は保護なしで、main へ直接 push する運用）
+- 合否の基準（テスト、`verify.sh`、CI）に触れた push では、`pre-push` が「要確認」の一覧を出す
+- `agents/hooks/block-no-verify.sh` が、Claude Code の `--no-verify` 付きの push と commit を止める
+- 結果は `~/.local/state/auto-dev/log.tsv` に 1 行ずつ残る。一発で承認できたかは、最後の列に手で書く
+- 人が端末から打つときや別のツールでは、フックを `--no-verify` で飛ばせる。GitHub のブランチ保護を使えるリポジトリでは併用すると堅い（この dotfiles 自体は保護なしで、main へ直接 push する運用）
 
 ## 更新
 

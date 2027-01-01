@@ -34,7 +34,17 @@ unset $(git rev-parse --local-env-vars)
 log=$(mktemp)
 echo "[pre-push] 検証中: scripts/verify.sh" >&2
 if bash scripts/verify.sh >"$log" 2>&1 </dev/null; then
-  rm -f "$log"; echo "[pre-push] 合格" >&2; exit 0
+  rm -f "$log"; echo "[pre-push] 合格" >&2
+  # 合否の基準に触れた変更は、見落とさないように一覧を出す(止めはしない)
+  base=$(git merge-base HEAD origin/HEAD 2>/dev/null || git merge-base HEAD origin/main 2>/dev/null ||
+    git merge-base HEAD origin/master 2>/dev/null)
+  if [ -n "$base" ]; then
+    c=$(git -c core.quotePath=false diff --no-renames --numstat "$base" HEAD | awk -F'\t' '
+      $3 ~ /(^|\/)(tests?|__tests__)\// || $3 ~ /(^|\/)test_[^\/]*$/ || $3 ~ /[._-](test|tests|spec)\.[^\/]*$/ ||
+      $3 == "scripts/verify.sh" || $3 ~ /^\.github\/workflows\// { printf "  +%s -%s  %s\n", $1, $2, $3 }')
+    [ -z "$c" ] || printf '[pre-push] 要確認: 合否の基準に触れています。PR 本文に変更点と理由を書いてください\n%s\n' "$c" >&2
+  fi
+  exit 0
 fi
 tail -n 60 "$log" >&2
 no "検証に失敗したのでpushを止めました。全ログ: $log"

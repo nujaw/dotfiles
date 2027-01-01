@@ -11,10 +11,34 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$HOME/dotfiles/agents/hooks/block-no-verify.sh\"; [ ! -f \"$f\" ] || bash \"$f\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$HOME/dotfiles/agents/hooks/eval-reminder.sh\"; [ ! -f \"$f\" ] || bash \"$f\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "enabledPlugins": {
-    "ralph-loop@claude-plugins-official": true,
+    "ralph-loop@claude-plugins-official": false,
     "github@synced": false
   },
   "skipDangerousModePermissionPrompt": true,

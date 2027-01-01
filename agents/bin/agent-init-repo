@@ -44,8 +44,7 @@ T
 # C++
 cmake -B build
 cmake --build build -j
-# テストが1つもなくても合格になる。用意できたら --no-tests=error を足す
-ctest --test-dir build --output-on-failure
+ctest --test-dir build --output-on-failure --no-tests=error
 T
     git check-ignore -q build/x || echo "確認: .gitignore に build/ を足してください"
   fi
@@ -53,10 +52,12 @@ T
     found=1
     cat >> "$v" <<'T'
 
-# Rust(テストが1つもなくても合格になる)
+# Rust
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+log=$(mktemp)
+cargo test --workspace 2>&1 | tee "$log"
+grep -qE '^test result: .* [1-9][0-9]* passed' "$log" || { echo "テストが1つもありません"; exit 1; }
 T
     git check-ignore -q target/x || echo "確認: .gitignore に target/ を足してください"
   fi
@@ -96,5 +97,39 @@ T
     echo "確認: scripts/verify.sh に検証コマンドを書くまで、pushは止まります"
   fi
   chmod +x "$v"; echo "作成: $v"
+fi
+# CI。自前のワークフローがあれば触らない
+if ! compgen -G '.github/workflows/*.y*ml' >/dev/null; then
+  mkdir -p .github/workflows
+  w=.github/workflows/verify.yml
+  cat > "$w" <<'T'
+name: verify
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+T
+  [ ! -f pyproject.toml ] || echo '      - uses: astral-sh/setup-uv@v7' >> "$w"
+  if [ -f package.json ]; then
+    printf '%s\n' '      - uses: actions/setup-node@v7' '        with:' '          node-version: 24' >> "$w"
+    if [ -f pnpm-lock.yaml ]; then echo '      - run: npm install -g pnpm' >> "$w"
+    elif [ -f bun.lock ] || [ -f bun.lockb ]; then echo '      - run: npm install -g bun' >> "$w"; fi
+  fi
+  cat >> "$w" <<'T'
+      # 追加の apt パッケージなどは scripts/setup.sh に書く
+      - run: if [ -f scripts/setup.sh ]; then bash scripts/setup.sh; fi
+      - run: bash scripts/verify.sh
+T
+  echo "作成: $w"
 fi
 echo "完了: $PWD"
