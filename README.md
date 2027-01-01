@@ -79,6 +79,14 @@ home-manager switch --impure --flake .#wsl
 
 更新したら flake.lock の変更を commit / push しておくと、他の PC でも同じバージョンになる。
 
+## この dotfiles の検証
+
+```
+bash scripts/verify.sh
+```
+
+シェルの構文検査と shellcheck、フックのテスト、Nix 設定の評価を行う。PR と main への push では、GitHub Actions が同じものを走らせる。
+
 ## ライセンス・出典
 
 claude/skills/ の大半と agents/shared/ のフラグメントは [ryoppippi/dotfiles](https://github.com/ryoppippi/dotfiles)（MIT License, Copyright (c) 2022 Ryotaro "Justin" Kimura）由来です。この環境に合わせて改変しています。ライセンス全文は agents/LICENSE-ryoppippi にあります。
