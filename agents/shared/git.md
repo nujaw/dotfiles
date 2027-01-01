@@ -7,7 +7,7 @@
 ## 共通の ground rules
 
 - 作業はブランチで行い、PR を出す。main へ直接 push しない
-  （push 自体の許可規則は nujaw.md に従う）。
+  （push 自体の許可規則は `~/.config/claude/shared/personal/rules.md` に従う）。
 - コード・PR・issue・データの削除やクローズは、承認が出るまでしない。
   候補の一覧と理由を先に提示する。
 - 測ってから提案する。変更前後を同じ条件で測り、数字で比べる。

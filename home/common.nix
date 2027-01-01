@@ -66,10 +66,7 @@ in
   programs.git = {
     enable = true;
     settings = {
-      user = {
-        name = "nujaw";
-        email = "54585875+nujaw@users.noreply.github.com";
-      };
+      user = import ../personal/git-user.nix;
       credential = {
         "https://github.com".helper = [ "" "!gh auth git-credential" ];
         "https://gist.github.com".helper = [ "" "!gh auth git-credential" ];
