@@ -45,8 +45,41 @@ T
 cmake -B build
 cmake --build build -j
 ctest --test-dir build --output-on-failure --no-tests=error
+
+# C++: ASan / UBSan。通常のビルドと混ざらないように別のフォルダを使う
+# CMAKE_CXX_FLAGS は CMakeLists.txt の set() で上書きされるので、project() の直後に足す
+mkdir -p build-san
+cat > build-san/sanitize.cmake <<'CMAKE'
+add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -D_GLIBCXX_ASSERTIONS)
+add_link_options(-fsanitize=address,undefined)
+CMAKE
+cmake -B build-san -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PROJECT_INCLUDE="$PWD/build-san/sanitize.cmake"
+cmake --build build-san -j
+ctest --test-dir build-san --output-on-failure --no-tests=error
+
+# C++: clang-tidy(.clang-tidy があるときだけ)
+if [ -f .clang-tidy ]; then
+  command -v clang-tidy >/dev/null || { echo "clang-tidy がありません(sudo apt-get install clang-tidy)"; exit 1; }
+  cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+  # このリポジトリのソースだけを見る(ビルドフォルダの生成物や取得した依存は除く)
+  # 日本語などの名前が引用符付きにならないよう、NUL 区切りで扱う
+  mapfile -d '' -t src < <(comm -z -12 \
+    <(jq -j '.[].file + "\u0000"' build/compile_commands.json | xargs -0 -r realpath -z | sort -z -u) \
+    <(git ls-files -z -co --exclude-standard -- . ':!build' ':!build-san' | xargs -0 -r realpath -z -q | sort -z -u))
+  [ "${#src[@]}" -gt 0 ] || { echo "clang-tidy の対象がありません"; exit 1; }
+  # 指定が無いとヘッダの指摘は出ないので、このリポジトリのヘッダを対象にする
+  opts=()
+  if ! grep -q '^HeaderFilterRegex' .clang-tidy; then
+    headers=$(git ls-files -z -co --exclude-standard -- '*.h' '*.hh' '*.hpp' '*.hxx' ':!build' ':!build-san' |
+      sed -z 's/[][\\.*^$+?(){}|]/\\&/g' | tr '\0' '|')
+    [ -z "$headers" ] || opts+=("--header-filter=(^|/)(${headers%|})\$")
+  fi
+  clang-tidy -p build --quiet --warnings-as-errors='*' "${opts[@]}" "${src[@]}"
+fi
 T
-    git check-ignore -q build/x || echo "確認: .gitignore に build/ を足してください"
+    for d in build build-san; do
+      git check-ignore -q "$d/x" || echo "確認: .gitignore に $d/ を足してください"
+    done
   fi
   if [ -f Cargo.toml ]; then
     found=1
@@ -124,6 +157,9 @@ T
     printf '%s\n' '      - uses: actions/setup-node@v7' '        with:' '          node-version: 24' >> "$w"
     if [ -f pnpm-lock.yaml ]; then echo '      - run: npm install -g pnpm' >> "$w"
     elif [ -f bun.lock ] || [ -f bun.lockb ]; then echo '      - run: npm install -g bun' >> "$w"; fi
+  fi
+  if [ -f CMakeLists.txt ]; then
+    echo '      - run: if [ -f .clang-tidy ]; then sudo apt-get update && sudo apt-get install -y clang-tidy; fi' >> "$w"
   fi
   cat >> "$w" <<'T'
       # 追加の apt パッケージなどは scripts/setup.sh に書く
