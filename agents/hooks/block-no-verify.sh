@@ -1,22 +1,31 @@
 #!/usr/bin/env bash
-# Claude Code の PreToolUse フック(Bash)。検証フックを飛ばす git push / git commit を止める。
+# Claude Code の PreToolUse フック(Bash / Write / Edit)。検証フックを飛ばす・壊す操作を止める。
 # うっかりを防ぐもので、bash -c や別スクリプト経由までは見ない。最後の砦は CI とブランチ保護。
 PATH="$PATH:$HOME/.nix-profile/bin:$HOME/.local/state/nix/profile/bin:/nix/var/nix/profiles/default/bin"
 command -v jq >/dev/null && command -v perl >/dev/null || exit 0
-cmd=$(jq -r '.tool_input.command // empty')
-case "$cmd" in *git*) ;; *) exit 0 ;; esac
+in=$(cat)
 
-# コミットメッセージなどの文章に反応しないよう、ヒアドキュメントと空白入りの引用文は中身を捨てる
-hit=$(perl -0777 -ne '
-  s/<<-?\s*(["\x27]?)(\w+)\1([^\n]*)\n.*?\n\s*\2(?=\n|\)|\z)/$3\n/sg;
-  s/\\\n/ /g;
-  s/"((?:[^"\\]|\\.)*)"|\x27([^\x27]*)\x27/my $q = $1 \/\/ $2; $q =~ m{[\s;&|]} ? "Q" : $q/sge;
-  for (split /[;\n()]|&&|\|\|?|&/) {
-    next unless /(?:^|\s)(?:\S*\/)?git\s+((?:-\S+\s+|(?<=-C\s)\S+\s+|(?<=-c\s)\S+\s+)*)(push|commit)\b(.*)/s;
-    my ($g, $sub, $rest) = ($1, $2, $3);
-    if ($rest =~ /(?:^|\s)--no-veri(?:f|fy)?(?=\s|$)/ or $g =~ /core\.hookspath/i
-        or ($sub eq "commit" and $rest =~ /(?:^|\s)-n(?=\s|$)/)) { print "1"; last }
-  }' <<<"$cmd")
-[ -n "$hit" ] || exit 0
-jq -n '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",
-  permissionDecisionReason:"検証フックは飛ばせません(--no-verify など)。落ちた原因を直してください。検証自体がおかしいと思うときは、変更せずにユーザーへ報告してください。"}}'
+deny() {
+  jq -n --arg r "検証フックは飛ばせません($1)。落ちた原因を直してください。検証自体がおかしいと思うときは、変更せずにユーザーへ報告してください。" \
+    '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
+  exit 0
+}
+
+file=$(jq -r '.tool_input.file_path // empty' <<<"$in")
+if [ -n "$file" ]; then
+  case "$file" in
+    */.git/hooks/pre-push) deny "pre-push の書き換え" ;;
+    */.git/config)
+      # すでに hooksPath がある config は、値だけの置き換えもできるので丸ごと止める
+      { jq -r '.tool_input | .content, .old_string, .new_string | strings' <<<"$in"; cat "$file" 2>/dev/null; } |
+        grep -i hookspath >/dev/null && deny "core.hooksPath の変更" ;;
+  esac
+  exit 0
+fi
+
+cmd=$(jq -r '.tool_input.command // empty' <<<"$in")
+case "$cmd" in *git* | *hooks* | *pre-push*) ;; *) exit 0 ;; esac
+
+# 判定が落ちたときに素通りさせない
+hit=$(perl "$(dirname "$(readlink -f "$0")")/block-no-verify.pl" <<<"$cmd") || deny "判定に失敗しました"
+[ -z "$hit" ] || deny "$hit"

@@ -84,7 +84,7 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 - 担当モデルは `claude/skills/auto-dev/roles.md` で替える
 - `agents/git-hooks/pre-push` が push 前に `scripts/verify.sh` を実行し、失敗なら止める。main への直接 push は端末の前の人だけができる
 - 合否の基準（テスト、`verify.sh`、CI）に触れた push では、`pre-push` が「要確認」の一覧を出す
-- `agents/hooks/block-no-verify.sh` が、Claude Code の `--no-verify` 付きの push と commit を止める
+- `agents/hooks/block-no-verify.sh` が、Claude Code による検証フックの迂回を止める: `--no-verify` 付きの push と commit、`git commit -n`(`-anm` のようにまとめた形も)、`core.hooksPath` の変更、`.git/hooks/pre-push` の削除や置き換え。`bash -c`、別のスクリプト、シェル変数、他の言語の 1 行コードを経由する形は見ない
 - 結果は `~/.local/state/auto-dev/log.tsv` に 1 行ずつ残る。一発で承認できたかは、最後の列に手で書く
 - 人が端末から打つときや別のツールでは、フックを `--no-verify` で飛ばせる。GitHub のブランチ保護を使えるリポジトリでは併用すると堅い（この dotfiles 自体は保護なしで、main へ直接 push する運用）
 
