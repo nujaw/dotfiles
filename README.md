@@ -60,7 +60,7 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 - 進みが無い差し戻しが続くか、100 回（`AUTO_DEV_MAX_LOOPS`）に達すると自動で止まる
 - 担当モデルは `claude/skills/auto-dev/roles.md` で替える
 - `agents/git-hooks/pre-push` が push 前に `scripts/verify.sh` を実行し、失敗なら止める。main への直接 push は端末の前の人だけができる
-- フックは `--no-verify` で飛ばせるので、main は GitHub のブランチ保護でも守る
+- フックは `--no-verify` で飛ばせる。GitHub のブランチ保護を使えるリポジトリでは併用すると堅い（この dotfiles 自体は保護なしで、main へ直接 push する運用）
 
 ## 更新
 
