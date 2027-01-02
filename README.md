@@ -75,6 +75,7 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 1. リポジトリごとに 1 回（clone ごと）、準備する。`AGENTS.md`・`CLAUDE.md`・`scripts/verify.sh` は無いときだけ作る。
    `verify.sh` は C++（CMake）・Rust・Python・TypeScript/JavaScript に対応し、複数あれば全部を検証する。
    テストが 1 つも無ければ不合格になる（TypeScript/JavaScript は、使うテストツールによる）。
+   C++ の通常ビルドは、`CMakeLists.txt` がビルド種別を決めていなければ RelWithDebInfo にする(`NDEBUG` が付くので `assert()` は働かない)。並列数はコア数まで。
    C++ は、ASan / UBSan 付きのビルドとテストも `build-san/` で行い、`.clang-tidy` があるリポジトリでは clang-tidy も実行する（警告も不合格）。
    `.gitignore` には `build/` と `build-san/` を入れる。すでにある `verify.sh` は書き換えないので、この内容にしたいときは消してから実行する
    ワークフローが無ければ、PR ごとに `verify.sh` を動かす `.github/workflows/verify.yml` も作る
