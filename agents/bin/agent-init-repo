@@ -42,8 +42,25 @@ T
     cat >> "$v" <<'T'
 
 # C++
-cmake -B build
-cmake --build build -j
+# 数の無い -j は、Makefile 生成だと無制限になる
+jobs=$(nproc)
+# ビルド種別が未指定なら最適化付きにする。-D で渡すと CMakeLists.txt の「未指定なら」の既定値に勝つので、
+# 読み終えた後に空かどうかを見る(CMake 3.19 以降)
+mkdir -p build
+cat > build/default-build-type.cmake <<'CMAKE'
+include_guard(GLOBAL)
+function(verify_default_build_type)
+  if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "" FORCE)
+  endif()
+endfunction()
+if(NOT CMAKE_VERSION VERSION_LESS 3.19)
+  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL verify_default_build_type)
+endif()
+CMAKE
+# 前の実行で入れた値が残ると「指定なし」か分からないので、毎回消す
+cmake -U CMAKE_BUILD_TYPE -B build -DCMAKE_PROJECT_INCLUDE="$PWD/build/default-build-type.cmake"
+cmake --build build -j "$jobs"
 ctest --test-dir build --output-on-failure --no-tests=error
 
 # C++: ASan / UBSan。通常のビルドと混ざらないように別のフォルダを使う
@@ -54,17 +71,18 @@ add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-
 add_link_options(-fsanitize=address,undefined)
 CMAKE
 cmake -B build-san -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PROJECT_INCLUDE="$PWD/build-san/sanitize.cmake"
-cmake --build build-san -j
+cmake --build build-san -j "$jobs"
 ctest --test-dir build-san --output-on-failure --no-tests=error
 
 # C++: clang-tidy(.clang-tidy があるときだけ)
 if [ -f .clang-tidy ]; then
   command -v clang-tidy >/dev/null || { echo "clang-tidy がありません(sudo apt-get install clang-tidy)"; exit 1; }
-  cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+  # NDEBUG が付くと assert を読み飛ばして誤検出するので、Debug の build-san を解析する
+  cmake -B build-san -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
   # このリポジトリのソースだけを見る(ビルドフォルダの生成物や取得した依存は除く)
   # 日本語などの名前が引用符付きにならないよう、NUL 区切りで扱う
   mapfile -d '' -t src < <(comm -z -12 \
-    <(jq -j '.[].file + "\u0000"' build/compile_commands.json | xargs -0 -r realpath -z | sort -z -u) \
+    <(jq -j '.[].file + "\u0000"' build-san/compile_commands.json | xargs -0 -r realpath -z | sort -z -u) \
     <(git ls-files -z -co --exclude-standard -- . ':!build' ':!build-san' | xargs -0 -r realpath -z -q | sort -z -u))
   [ "${#src[@]}" -gt 0 ] || { echo "clang-tidy の対象がありません"; exit 1; }
   # 指定が無いとヘッダの指摘は出ないので、このリポジトリのヘッダを対象にする
@@ -74,7 +92,7 @@ if [ -f .clang-tidy ]; then
       sed -z 's/[][\\.*^$+?(){}|]/\\&/g' | tr '\0' '|')
     [ -z "$headers" ] || opts+=("--header-filter=(^|/)(${headers%|})\$")
   fi
-  clang-tidy -p build --quiet --warnings-as-errors='*' "${opts[@]}" "${src[@]}"
+  clang-tidy -p build-san --quiet --warnings-as-errors='*' "${opts[@]}" "${src[@]}"
 fi
 T
     for d in build build-san; do

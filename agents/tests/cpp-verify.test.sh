@@ -86,6 +86,70 @@ add_library(dep ${CMAKE_BINARY_DIR}/_deps/dep.cpp)
 T
 passes "依存に指摘があっても自分のコードが正しい"
 
+# ビルド種別は、CMakeLists.txt が決めていなければ RelWithDebInfo。サブディレクトリにも効く
+build_type() { # 説明 CMakeLists.txt の project() の後に足す行 通常ビルドのフラグ
+  sample ''
+  [ -z "$2" ] || sed -i "/^project/a $2" "$dir/CMakeLists.txt"
+  mkdir "$dir/sub"
+  echo 'int sub() { return 0; }' >"$dir/sub/sub.cpp"
+  echo 'add_library(sub sub.cpp)' >"$dir/sub/CMakeLists.txt"
+  echo 'add_subdirectory(sub)' >>"$dir/CMakeLists.txt"
+  if ! CMAKE_GENERATOR='Unix Makefiles' verify; then ng "$1: 合格しない"; tail -20 "$dir.log"; return; fi
+  local f flags
+  for f in "$dir/build/CMakeFiles/t.dir/flags.make" "$dir/build/sub/CMakeFiles/sub.dir/flags.make"; do
+    flags=$(sed -n 's/^CXX_FLAGS = //p' "$f")
+    flags=$(xargs <<<"$flags") # 前後の空白を除く
+    if [ "$flags" = "$3" ]; then ok; else ng "$1: $3 のはずが $flags"; fi
+  done
+  if grep -qE '^CXX_FLAGS = .*-O[1-9s]' "$dir/build-san/CMakeFiles/t.dir/flags.make"; then
+    ng "$1: ASan 側まで最適化した"
+  else ok; fi
+}
+build_type "種別の指定なし" '' '-O0 -O2 -g -DNDEBUG'
+build_type "未指定のときの既定値がある" 'if(NOT CMAKE_BUILD_TYPE)\n  set(CMAKE_BUILD_TYPE Release)\nendif()' '-O0 -O3 -DNDEBUG'
+build_type "種別を固定している" 'set(CMAKE_BUILD_TYPE Debug)' '-O0 -g'
+
+# 前の実行で入れた種別がキャッシュに残らず、後から足した既定値が効く(毎回新規の CI と同じ結果になる)
+sample ''
+passes "1回目"
+sed -i '/^project/a if(NOT CMAKE_BUILD_TYPE)\n  set(CMAKE_BUILD_TYPE Release)\nendif()' "$dir/CMakeLists.txt"
+passes "2回目"
+flags=$(sed -n 's/^CXX_FLAGS = //p' "$dir/build/CMakeFiles/t.dir/flags.make" | xargs)
+if [ "$flags" = '-O0 -O3 -DNDEBUG' ]; then ok; else ng "後から足した既定値が効かない: $flags"; fi
+
+# clang-tidy は assert が有効な側で解析する(NDEBUG だと、assert で除いた経路を指摘する)
+sample 'int f(int); (void)f(1);'
+printf 'Checks: "-*,clang-analyzer-*"\n' >"$dir/.clang-tidy"
+printf '#include <cassert>\nint f(int n) {\n  int x = 0;\n  int* p = nullptr;\n  if (n > 0) p = &x;\n  assert(p);\n  return *p;\n}\n' >"$dir/f.cpp"
+echo 'target_sources(t PRIVATE f.cpp)' >>"$dir/CMakeLists.txt"
+passes "assert で守ったコード"
+
+# 同時に走るコンパイルは、コア数(ここでは nproc を差し替えて 2)まで
+sample ''
+for i in 1 2 3 4 5 6; do
+  echo "int f$i() { return $i; }" >"$dir/f$i.cpp"
+done
+echo 'add_library(many f1.cpp f2.cpp f3.cpp f4.cpp f5.cpp f6.cpp)' >>"$dir/CMakeLists.txt"
+probe="$tmp/probe"
+mkdir -p "$probe/bin"
+printf '#!/bin/sh\necho 2\n' >"$probe/bin/nproc"
+cat >"$probe/bin/count" <<'T'
+#!/usr/bin/env bash
+m=$(mktemp "$PROBE/run.XXXXXX")
+find "$PROBE" -name 'run.*' | wc -l >>"$PROBE/peak"
+sleep 0.5
+"$@"
+st=$?
+rm "$m"
+exit "$st"
+T
+chmod +x "$probe/bin/nproc" "$probe/bin/count"
+if PATH="$probe/bin:$PATH" PROBE="$probe" CMAKE_GENERATOR='Unix Makefiles' \
+  CMAKE_CXX_COMPILER_LAUNCHER="$probe/bin/count" verify; then
+  peak=$(sort -n "$probe/peak" | tail -1)
+  if [ "$peak" = 2 ]; then ok; else ng "同時に走ったコンパイルが $peak 個(2 個まで)"; fi
+else ng "並列数の見本: 合格しない"; tail -20 "$dir.log"; fi
+
 # 既存の verify.sh は上書きしない
 sample ''
 echo 'exit 0 # 手書き' >"$dir/scripts/verify.sh"
