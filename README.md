@@ -7,8 +7,9 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 
 前提: このリポジトリは `~/dotfiles` に clone する（エージェント設定などの直接リンクがこの場所を前提にしている）。
 
-1. Nix を導入する（Determinate Systems インストーラ）
+1. zsh を入れてから、Nix を導入する（Determinate Systems インストーラ）。zsh を後から入れると、Nix が書いた `/etc/zsh/zshrc` を上書きするか聞かれ、上書きすると zsh で `nix` が見つからなくなる
    ```
+   sudo apt-get update && sudo apt-get install -y zsh
    curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
    ```
 2. このリポジトリを `~/dotfiles` に clone する(自分用に使うなら、先に GitHub で fork してそれを clone する)。本人以外は、適用の前に [personal/ を自分のものに書き換える](#別の人が使うとき)
@@ -18,18 +19,26 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
    cd ~/dotfiles
    nix run home-manager/master -- switch --impure --flake .#wsl
    ```
-5. mise 本体を導入し、AI ツール（claude / agy / omp）を入れる
+5. zsh をログインシェルにする(zsh の設定は手順4でできている)。次のログインから有効になる(WSL はターミナルを開き直す)
+   ```
+   chsh -s /usr/bin/zsh
+   ```
+6. このリポジトリにも push 前の検証を入れる(`~/.local/bin` が PATH に入る、ログインし直した後に実行する)
+   ```
+   agent-init-repo ~/dotfiles
+   ```
+7. mise 本体を導入し、AI ツール（claude / agy / omp）を入れる
    ```
    curl https://mise.run | sh
    mise install
    ```
    設定ファイル `~/.config/mise/config.toml` は手順4でリンク済み。
-6. 認証を通す（鍵やトークンはこのリポジトリに入れていない）
+8. 認証を通す（鍵やトークンはこのリポジトリに入れていない）
    ```
    gh auth login
    claude   # 初回起動でログイン
    ```
-7. C++ プロジェクトをビルドする PC では、ビルド系を apt で入れる（Qt 6 / CMake / Ninja / C++ コンパイラ。`.clang-tidy` を使うリポジトリがあれば clang-tidy も）
+9. C++ プロジェクトをビルドする PC では、ビルド系を apt で入れる（Qt 6 / CMake / Ninja / C++ コンパイラ。`.clang-tidy` を使うリポジトリがあれば clang-tidy も）
 
 ## 別の人が使うとき
 
@@ -45,7 +54,7 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
    - `personal/git-user.nix`: git の名前とメール
    - `personal/rules.md`: エージェントに伝える名前と、自分の規則。使わない節は消す
    - `personal/private-words`: `personal/` の外に書きたくない名前(1行に1語)。`scripts/verify.sh` が検査する
-3. `git add personal` する(flake は git が追跡するファイルだけを読む)。手順4と7まで終えたら、`bash scripts/verify.sh` で確かめる
+3. `git add personal` する(flake は git が追跡するファイルだけを読む)。手順4と9まで終えたら、`bash scripts/verify.sh` で確かめる
 
 `claude/settings.json` はモデル、テーマ、危険なモードの確認を省く設定(`skipDangerousModePermissionPrompt`)を含む。自分の好みに合わせて見直す。
 
@@ -88,7 +97,7 @@ home-manager 構成。複数 PC で同じ CLI ツールと設定を再現する�
 - 合否の基準（テスト、`verify.sh`、CI）に触れた push では、`pre-push` が「要確認」の一覧を出す
 - `agents/hooks/block-no-verify.sh` が、Claude Code による検証フックの迂回を止める: `--no-verify` 付きの push と commit、`git commit -n`(`-anm` のようにまとめた形も)、`core.hooksPath` の変更、`.git/hooks/pre-push` の削除や置き換え。`bash -c`、別のスクリプト、シェル変数、他の言語の 1 行コードを経由する形は見ない
 - 結果は `~/.local/state/auto-dev/log.tsv` に 1 行ずつ残る。一発で承認できたかは、最後の列に手で書く
-- 人が端末から打つときや別のツールでは、フックを `--no-verify` で飛ばせる。GitHub のブランチ保護を使えるリポジトリでは併用すると堅い（この dotfiles 自体は保護なしで、main へ直接 push する運用）
+- 人が端末から打つときや別のツールでは、フックを `--no-verify` で飛ばせる。GitHub のブランチ保護を使えるリポジトリでは併用すると堅い（この dotfiles 自体はブランチ保護なしだが、変更はブランチで作り、PR でマージする）
 
 ## 更新
 
@@ -98,7 +107,7 @@ nix flake update
 home-manager switch --impure --flake .#wsl
 ```
 
-更新したら flake.lock の変更を commit / push しておくと、他の PC でも同じバージョンになる。
+更新したら flake.lock の変更をブランチで commit して PR でマージしておくと、他の PC でも同じバージョンになる。
 
 ## この dotfiles の検証
 
@@ -106,7 +115,7 @@ home-manager switch --impure --flake .#wsl
 bash scripts/verify.sh
 ```
 
-nix、jq、cmake、g++ が要る(「新しい PC での再現手順」の 4 と 7 で入る)。
+nix、jq、cmake、g++ が要る(「新しい PC での再現手順」の 4 と 9 で入る)。
 シェルの構文検査と shellcheck、フックのテスト、Nix 設定の評価を行う。PR と main への push では、GitHub Actions が同じものを走らせる。
 
 ## ライセンス・出典
