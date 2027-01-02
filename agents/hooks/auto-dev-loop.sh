@@ -50,7 +50,9 @@ record() {
 say() { record 停止; rm -f "$f"; jq -n --arg m "$1" '{systemMessage:$m}'; exit 0; }
 # 計画もコードも変わらないまま差し戻しが続くなら、空回りとみなして止める
 now=$({ cat "$plan"; git for-each-ref; git worktree list --porcelain | sed -n 's/^worktree //p' |
-  while IFS= read -r w; do git -C "$w" status --porcelain; git -C "$w" diff HEAD; done; } 2>/dev/null | sha1sum | cut -d' ' -f1)
+  while IFS= read -r w; do git -C "$w" status --porcelain; git -C "$w" diff HEAD
+    # 未追跡ファイルは status にも diff にも中身が出ないので、別に読む
+    (cd "$w" && git ls-files -z --others --exclude-standard | xargs -0 -r sha1sum --); done; } 2>/dev/null | sha1sum | cut -d' ' -f1)
 [ "$now" = "$last" ] && same=$((${same:-0} + 1)) || same=0
 total=$((${total:-0} + 1))
 [ "$same" -ge 3 ] && say "auto-dev: 進みが無いため止めました。計画: $plan 再開は「/auto-dev 続き」"
